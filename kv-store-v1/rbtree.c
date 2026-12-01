@@ -795,7 +795,8 @@ char* kv_rbtree_get(rbtree* kv_rb, char** tokens){
 // 返回值：0成功，-1失败，-2没有
 int kv_rbtree_delete(rbtree* kv_rb, char** tokens){
     rbtree_node* node = rbtree_search(kv_rb, tokens[1]);
-    if(node == NULL){
+    // rbtree_search 未命中时返回哨兵节点 nil_node, 不是 NULL
+    if(node == NULL || node == kv_rb->nil_node){
         return -2;
     }
     rbtree_delete(kv_rb, node);
@@ -808,7 +809,8 @@ int kv_rbtree_count(rbtree* kv_rb){
 // 存在指令
 // 返回值：1存在，0没有
 int kv_rbtree_exist(rbtree* kv_rb, char** tokens){
-    return (rbtree_search(kv_rb, tokens[1]) != NULL);
+    rbtree_node* node = rbtree_search(kv_rb, tokens[1]);
+    return (node != NULL && node != kv_rb->nil_node);
 }
 /*-------------------------------------------------------------------*/
 

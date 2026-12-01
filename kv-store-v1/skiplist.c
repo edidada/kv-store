@@ -148,7 +148,7 @@ int skiplist_desy(skiplist_t *list){
     if(list == NULL) return -1;
     // 删除所有数据节点
     skiplist_node_t* cur_node = list->header->next[0];
-    skiplist_node_t* nxt_node = cur_node->next[0];
+    skiplist_node_t* nxt_node = NULL;
     while(cur_node != NULL){
         // 调整信息
         for(int i=0; i<list->max_level; i++){
