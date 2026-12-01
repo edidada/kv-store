@@ -128,14 +128,20 @@ int kv_engine_desy(void){
 // 按照空格切分用户指令，返回切割的数量
 int kv_split_tokens(char** tokens, char* msg){
     int count = 0;  // 解析的指令长度
-    char* ptr;
-    tokens[count] = strtok_r(msg, " ", &ptr);
-    // while((token != NULL) && (count<max_token)){
-    while(tokens[count] != NULL){
-        count++;
-        tokens[count] = strtok_r(NULL, " ", &ptr);
-    };
-    return count--;
+    if (msg == NULL) {
+        return 0;
+    }
+    char* ptr = NULL;
+    // 空白字符统一作为分隔符, 并防止 tokens 越界
+    char* token = strtok_r(msg, " \t", &ptr);
+    while (token != NULL && count < max_tokens) {
+        tokens[count++] = token;
+        if (count >= max_tokens) {
+            break;
+        }
+        token = strtok_r(NULL, " \t", &ptr);
+    }
+    return count;
 }
 
 // 解析用户指令，判断用户输入的是哪一个kv_cmd
@@ -237,6 +243,27 @@ size_t kv_setbuffer_exist(char* buffer, int ret){
 //    max_buffer_len：字符缓冲区的最大长度
 // 返回值：表示需要发送给客户端的字符串长度
 size_t kv_protocal(char* buffer, size_t max_buffer_len){
+    // 客户端可能以 \r\n 结尾, 先去掉行尾与行首空白再做命令解析
+    if (buffer == NULL) {
+        return 0;
+    }
+    size_t len = strlen(buffer);
+    while (len > 0 && (buffer[len - 1] == '\r' || buffer[len - 1] == '\n' ||
+                       buffer[len - 1] == ' ' || buffer[len - 1] == '\t')) {
+        buffer[--len] = '\0';
+    }
+    char* first = buffer;
+    while (*first == ' ' || *first == '\t') {
+        first++;
+    }
+    if (first != buffer) {
+        memmove(buffer, first, strlen(first) + 1);
+    }
+    if (buffer[0] == '\0') {
+        // 空请求不回包, 避免把垃圾内容写回客户端
+        return 0;
+    }
+
     // 分割
     char* tokens[max_tokens] = {NULL};
     int num_tokens = kv_split_tokens(tokens, buffer);
